@@ -11,7 +11,7 @@ class Literotica {
     this.name = 'Literotica';
     this.icon = 'src/en/literotica/icon.png';
     this.site = SITE;
-    this.version = '1.0.5';
+    this.version = '1.0.6';
     this.filters = {
       sort: {
         label: 'Organizar histórias',
@@ -56,8 +56,10 @@ class Literotica {
   }
 
   async popularNovels(page, options = {}) {
-    const filters = options.filters || {};
-    const sort = options.showLatestNovels ? 'recent' : filters.sort?.value || 'recent';
+    // Newer LNReader versions pass { filters }, while older wrappers may pass
+    // the filter object directly as the second argument.
+    const filters = options.filters || options;
+    const sort = filters.sort?.value || (options.showLatestNovels ? 'recent' : 'recent');
     const categories = Array.isArray(filters.genres?.value) ? filters.genres.value : [];
     const paths = categories.length
       ? categories.map(value => this.categoryPath(value, sort, page))
@@ -207,7 +209,18 @@ class Literotica {
         !$(element).closest('.comments, #comments, .comment, footer').length
       ) {
         seen.add(storyPath);
-        stories.push({ name, path: storyPath });
+        const card = $(element).closest(
+          'article, li, .story-card, .story-list-item, .work, .card',
+        );
+        const image = card.find('img').first();
+        const imageValue =
+          image.attr('src') ||
+          image.attr('data-src') ||
+          image.attr('data-lazy-src') ||
+          image.attr('data-original') ||
+          this.srcsetFirst(image.attr('srcset'));
+        const cover = this.absoluteImageUrl(imageValue);
+        stories.push(cover ? { name, path: storyPath, cover } : { name, path: storyPath });
       }
     });
     return stories;
@@ -394,6 +407,22 @@ class Literotica {
 
   normalizeText(value) {
     return String(value || '').replace(/\s+/g, ' ').trim();
+  }
+
+  srcsetFirst(value) {
+    return String(value || '')
+      .split(',')[0]
+      .trim()
+      .split(/\s+/)[0];
+  }
+
+  absoluteImageUrl(value) {
+    const image = String(value || '').trim();
+    if (!image || image.startsWith('data:')) return undefined;
+    if (image.startsWith('//')) return `https:${image}`;
+    if (image.startsWith('/')) return `${this.site}${image}`;
+    if (/^https?:\/\//i.test(image)) return image;
+    return `${this.site}/${image.replace(/^\.\//, '')}`;
   }
 }
 
