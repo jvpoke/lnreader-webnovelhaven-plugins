@@ -11,7 +11,7 @@ class Literotica {
     this.name = 'Literotica';
     this.icon = 'src/en/literotica/icon.png';
     this.site = SITE;
-    this.version = '1.0.3';
+    this.version = '1.0.4';
     this.filters = {
       sort: {
         label: 'Ordenar histórias por',
@@ -55,15 +55,17 @@ class Literotica {
   }
 
   async popularNovels(page, options = {}) {
-    if (page > 1) return [];
     const filters = options.filters || {};
     const sort = options.showLatestNovels ? 'recent' : filters.sort?.value || 'recent';
     const categories = Array.isArray(filters.genres?.value) ? filters.genres.value : [];
-    const paths = categories.length ? categories.map(value => `/c/${value}`) : ['/s/'];
+    const paths = categories.length
+      ? categories.map(value => `/c/${value}?page=${page}`)
+      : [`/s/?page=${page}`];
     const stories = [];
     const seen = new Set();
     for (const path of paths) {
-      for (const story of await this.fetchStories(path, path === '/s/' ? sort : undefined)) {
+      const section = !categories.length && sort === 'popular' ? 'popular' : undefined;
+      for (const story of await this.fetchStories(path, section)) {
         if (!seen.has(story.path)) {
           seen.add(story.path);
           stories.push(story);
@@ -74,10 +76,9 @@ class Literotica {
   }
 
   async searchNovels(query, page) {
-    if (page > 1) return [];
     const needle = query.trim().toLowerCase();
     if (!needle) return [];
-    return (await this.fetchStories('/s/')).filter(story =>
+    return (await this.fetchStories(`/s/?page=${page}`)).filter(story =>
       story.name.toLowerCase().includes(needle),
     );
   }
