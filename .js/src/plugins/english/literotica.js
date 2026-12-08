@@ -11,13 +11,66 @@ class Literotica {
     this.name = 'Literotica';
     this.icon = 'src/en/literotica/icon.png';
     this.site = SITE;
-    this.version = '1.0.2';
-    this.filters = undefined;
+    this.version = '1.0.3';
+    this.filters = {
+      sort: {
+        label: 'Ordenar histórias por',
+        type: 'Picker',
+        value: 'recent',
+        options: [
+          { label: 'Mais recentes', value: 'recent' },
+          { label: 'Mais populares', value: 'popular' },
+        ],
+      },
+      genres: {
+        label: 'Categorias',
+        type: 'Checkbox',
+        value: [],
+        options: [
+          { label: 'Anal', value: 'anal-sex-stories' },
+          { label: 'BDSM', value: 'bdsm-stories' },
+          { label: 'Fan Fiction & Celebrities', value: 'celebrity-stories' },
+          { label: 'Crossdressing', value: 'crossdressing' },
+          { label: 'Erotic Couplings', value: 'erotic-couplings' },
+          { label: 'Erotic Horror', value: 'erotic-horror' },
+          { label: 'Exhibitionist & Voyeur', value: 'exhibitionist-voyeur' },
+          { label: 'Fetish', value: 'fetish-stories' },
+          { label: 'First Time', value: 'first-time-sex-stories' },
+          { label: 'Gay Male', value: 'gay-sex-stories' },
+          { label: 'Group Sex', value: 'group-sex-stories' },
+          { label: 'Lesbian Sex', value: 'lesbian-sex-stories' },
+          { label: 'Loving Wives', value: 'loving-wives' },
+          { label: 'Mature', value: 'mature-sex' },
+          { label: 'Mind Control', value: 'mind-control' },
+          { label: 'Non-Erotic', value: 'non-erotic-stories' },
+          { label: 'NonHuman', value: 'non-human-stories' },
+          { label: 'Novels and Novellas', value: 'erotic-novels' },
+          { label: 'Romance', value: 'adult-romance' },
+          { label: 'Sci-Fi & Fantasy', value: 'science-fiction-fantasy' },
+          { label: 'Toys & Masturbation', value: 'masturbation-stories' },
+          { label: 'Transgender', value: 'transgender' },
+        ],
+      },
+    };
   }
 
-  async popularNovels(page) {
+  async popularNovels(page, options = {}) {
     if (page > 1) return [];
-    return this.fetchStories('/s/');
+    const filters = options.filters || {};
+    const sort = options.showLatestNovels ? 'recent' : filters.sort?.value || 'recent';
+    const categories = Array.isArray(filters.genres?.value) ? filters.genres.value : [];
+    const paths = categories.length ? categories.map(value => `/c/${value}`) : ['/s/'];
+    const stories = [];
+    const seen = new Set();
+    for (const path of paths) {
+      for (const story of await this.fetchStories(path, path === '/s/' ? sort : undefined)) {
+        if (!seen.has(story.path)) {
+          seen.add(story.path);
+          stories.push(story);
+        }
+      }
+    }
+    return stories;
   }
 
   async searchNovels(query, page) {
@@ -96,13 +149,14 @@ class Literotica {
     return result;
   }
 
-  async fetchStories(path) {
+  async fetchStories(path, section) {
     const html = await this.fetchHtml(path);
     const $ = cheerio.load(html);
+    const scope = this.sectionScope($, section);
     const stories = [];
     const seen = new Set();
 
-    $('a[href]').each((_, element) => {
+    scope.find('a[href]').each((_, element) => {
       const storyPath = this.toPath($(element).attr('href') || '');
       const name = this.normalizeText($(element).text());
       if (
@@ -116,6 +170,24 @@ class Literotica {
       }
     });
     return stories;
+  }
+
+  sectionScope($, section) {
+    if (!section) return $.root();
+    const pattern = section === 'popular' ? /recently popular/i : /new stories/i;
+    const heading = $('h1, h2, h3, h4').filter((_, element) =>
+      pattern.test(this.normalizeText($(element).text())),
+    ).first();
+    if (!heading.length) return $.root();
+
+    const nodes = [];
+    let node = heading[0].nextSibling;
+    while (node) {
+      if (node.type === 'tag' && /^h[1-4]$/i.test(node.name)) break;
+      nodes.push(node);
+      node = node.nextSibling;
+    }
+    return nodes.length ? $(nodes) : heading.parent();
   }
 
   collectSeriesChapters($) {
