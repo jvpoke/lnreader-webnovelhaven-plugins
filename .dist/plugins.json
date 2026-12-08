@@ -5,8 +5,8 @@
     "site": "https://thewebnovelhaven.wordpress.com/",
     "lang": "English",
     "version": "1.0.4",
-    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/main/.js/src/plugins/english/thewebnovelhaven.js",
-    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/main/public/static/src/en/thewebnovelhaven/icon.png"
+    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.1.2/.js/src/plugins/english/thewebnovelhaven.js",
+    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.1.2/public/static/src/en/thewebnovelhaven/icon.png"
   },
   {
     "id": "literotica",
@@ -14,7 +14,7 @@
     "site": "https://www.literotica.com/",
     "lang": "English",
     "version": "1.0.2",
-    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/main/.js/src/plugins/english/literotica.js",
-    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/main/public/static/src/en/literotica/icon.png"
+    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.1.2/.js/src/plugins/english/literotica.js",
+    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.1.2/public/static/src/en/literotica/icon.png"
   }
 ]
