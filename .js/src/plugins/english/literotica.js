@@ -11,15 +11,16 @@ class Literotica {
     this.name = 'Literotica';
     this.icon = 'src/en/literotica/icon.png';
     this.site = SITE;
-    this.version = '1.0.4';
+    this.version = '1.0.5';
     this.filters = {
       sort: {
-        label: 'Ordenar histórias por',
+        label: 'Organizar histórias',
         type: 'Picker',
         value: 'recent',
         options: [
-          { label: 'Mais recentes', value: 'recent' },
-          { label: 'Mais populares', value: 'popular' },
+          { label: 'New — mais recentes', value: 'recent' },
+          { label: 'Popular', value: 'popular' },
+          { label: 'Favorites', value: 'favorites' },
         ],
       },
       genres: {
@@ -59,13 +60,12 @@ class Literotica {
     const sort = options.showLatestNovels ? 'recent' : filters.sort?.value || 'recent';
     const categories = Array.isArray(filters.genres?.value) ? filters.genres.value : [];
     const paths = categories.length
-      ? categories.map(value => `/c/${value}?page=${page}`)
-      : [`/s/?page=${page}`];
+      ? categories.map(value => this.categoryPath(value, sort, page))
+      : [this.sectionPath(sort, page)];
     const stories = [];
     const seen = new Set();
     for (const path of paths) {
-      const section = !categories.length && sort === 'popular' ? 'popular' : undefined;
-      for (const story of await this.fetchStories(path, section)) {
+      for (const story of await this.fetchStories(path)) {
         if (!seen.has(story.path)) {
           seen.add(story.path);
           stories.push(story);
@@ -81,6 +81,46 @@ class Literotica {
     return (await this.fetchStories(`/s/?page=${page}`)).filter(story =>
       story.name.toLowerCase().includes(needle),
     );
+  }
+
+  sectionPath(sort, page) {
+    const suffix = `?page=${page}`;
+    if (sort === 'popular') return `/top/stories${suffix}`;
+    if (sort === 'favorites') return `/favorites/stories${suffix}`;
+    return `/new/stories${suffix}`;
+  }
+
+  categoryPath(category, sort, page) {
+    if (sort === 'favorites') {
+      const favorite = {
+        'taboo-sex-stories': 'taboo-incest-9',
+        'anal-sex-stories': 'anal-37',
+        'bdsm-stories': 'bdsm-31',
+        'chain-stories': 'chain-stories-28',
+        crossdressing: 'crossdressing-58',
+        'erotic-couplings': 'erotic-couplings-2',
+        'erotic-horror': 'erotic-horror-51',
+        'exhibitionist-voyeur': 'exhibitionist-voyeur-4',
+        'celebrity-stories': 'fan-fiction-celebrities-27',
+        'fetish-stories': 'fetish-5',
+        'first-time-sex-stories': 'first-time-40',
+        'gay-sex-stories': 'gay-male-6',
+        'group-sex-stories': 'group-sex-7',
+        'lesbian-sex-stories': 'lesbian-sex-11',
+        'loving-wives': 'loving-wives-12',
+        'mature-sex': 'mature-26',
+        'mind-control': 'mind-control-29',
+        'non-erotic-stories': 'non-erotic-35',
+        'non-human-stories': 'nonhuman-14',
+        'erotic-novels': 'novels-and-novellas-33',
+        'adult-romance': 'romance-15',
+        'science-fiction-fantasy': 'sci-fi-fantasy-38',
+        'masturbation-stories': 'toys-masturbation-16',
+        transgender: 'transgender-48',
+      }[category];
+      if (favorite) return `/favorites/stories/${favorite}?page=${page}`;
+    }
+    return `/c/${category}?page=${page}`;
   }
 
   async parseNovel(path) {
