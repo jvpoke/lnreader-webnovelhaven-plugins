@@ -11,7 +11,7 @@ class Literotica {
     this.name = 'Literotica';
     this.icon = 'src/en/literotica/icon.png';
     this.site = SITE;
-    this.version = '1.0.1';
+    this.version = '1.0.2';
     this.filters = undefined;
   }
 
@@ -61,6 +61,7 @@ class Literotica {
   async parseChapter(path) {
     const html = await this.fetchHtml(path);
     const $ = cheerio.load(html);
+    const title = this.storyTitle($);
     const content = this.storyContent($);
     if (!content || !content.length || !content.text().trim()) {
       throw new Error(`Literotica: story text not found at ${path}`);
@@ -80,6 +81,13 @@ class Literotica {
         $(element).attr('target', '_blank');
       }
     });
+
+    // Keep the actual story title as the chapter heading, but do not include
+    // the page header (author, series info, Page N of M, or Story Info).
+    const firstHeading = this.normalizeText(content.find('h1, h2, h3').first().text());
+    if (title && firstHeading.toLowerCase() !== title.toLowerCase()) {
+      content.prepend(`<h1>${this.escapeHtml(title)}</h1>`);
+    }
 
     const result = content.html();
     if (!result || !content.text().trim()) {
@@ -185,24 +193,26 @@ class Literotica {
       'article',
       'main',
     ];
-    let best;
-    let bestLength = 0;
     for (const selector of candidates) {
-      $(selector).each((_, element) => {
-        const text = $(element).text().trim();
-        if (text.length > bestLength) {
-          best = $(element);
-          bestLength = text.length;
-        }
-      });
+      const candidate = $(selector).filter((_, element) => $(element).text().trim()).first();
+      if (candidate.length) return candidate;
     }
-    return best;
+    return undefined;
   }
 
   storyTitle($) {
     return this.normalizeText(
-      $('meta[property="og:title"]').attr('content') || $('h1').first().text(),
+      $('h1').first().text() || $('meta[property="og:title"]').attr('content'),
     );
+  }
+
+  escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   storySummary($) {
