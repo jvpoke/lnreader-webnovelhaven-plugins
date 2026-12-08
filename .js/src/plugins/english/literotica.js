@@ -11,7 +11,7 @@ class Literotica {
     this.name = 'Literotica';
     this.icon = 'src/en/literotica/icon.png';
     this.site = SITE;
-    this.version = '1.0.0';
+    this.version = '1.0.1';
     this.filters = undefined;
   }
 
@@ -50,12 +50,10 @@ class Literotica {
     }
 
     if (!chapters.length) {
-      chapters = [{
-        name: title,
-        path: this.toPath(path),
-        chapterNumber: this.chapterNumber(title, path) || 1,
-      }];
+      chapters = [{ name: title, path: this.toPath(path) }];
     }
+
+    chapters = await this.expandStoryPages(chapters, title);
 
     return { path: this.toPath(path), name, cover, summary, chapters };
   }
@@ -70,12 +68,17 @@ class Literotica {
 
     content
       .find(
-        'script, style, noscript, iframe, form, .comments, #comments, .comments-area, .story-nav, .story-navigation, .share, .sharing, .ads, [class*="advert"], [id*="advert"]',
+        'script, style, noscript, iframe, form, ins, .comments, #comments, .comments-area, .story-nav, .story-navigation, .story-pagination, .pagination, .pager, .share, .sharing, .ads, .ad, .ad-container, .ad-wrapper, .adunit, .adsbygoogle, .advert, .advertisement, [data-ad], [class*="advert"], [id*="advert"], [class*="banner"], [id*="banner"], [class^="ad-"], [id^="ad-"]',
       )
       .remove();
     content.find('a').each((_, element) => {
       const href = $(element).attr('href') || '';
-      if (/^https?:\/\//i.test(href)) $(element).attr('target', '_blank');
+      const text = this.normalizeText($(element).text());
+      if (/previous page|next page|go to page number|^page\s+\d+$/i.test(text)) {
+        $(element).closest('p, li, nav, div').remove();
+      } else if (/^https?:\/\//i.test(href)) {
+        $(element).attr('target', '_blank');
+      }
     });
 
     const result = content.html();
@@ -127,6 +130,48 @@ class Literotica {
       return a.chapterNumber - b.chapterNumber;
     });
     return chapters;
+  }
+
+  async expandStoryPages(chapters, fallbackTitle) {
+    const expanded = [];
+    for (const chapter of chapters) {
+      let pages = [{ path: chapter.path, number: 1 }];
+      try {
+        const html = await this.fetchHtml(chapter.path);
+        pages = this.findStoryPages(cheerio.load(html), chapter.path);
+      } catch (_) {
+        // Keep the story link if a page cannot be inspected yet.
+      }
+      for (const page of pages) {
+        const pageName = this.normalizeText(
+          `${chapter.name || fallbackTitle}${page.number > 1 ? ` - Page ${page.number}` : ''}`,
+        );
+        expanded.push({
+          name: pageName,
+          path: page.path,
+          chapterNumber:
+            chapter.chapterNumber == null
+              ? page.number
+              : chapter.chapterNumber * 1000 + page.number,
+        });
+      }
+    }
+    return expanded;
+  }
+
+  findStoryPages($, basePath) {
+    const base = this.toPath(basePath);
+    const pages = [{ path: base, number: 1 }];
+    const seen = new Set([base]);
+    $('a[href]').each((_, element) => {
+      const candidate = this.toStoryPagePath($(element).attr('href') || '');
+      const match = candidate.match(/\?page=(\d+)$/i);
+      if (!match || !candidate.startsWith(`${base}?page=`)) return;
+      if (seen.has(candidate)) return;
+      seen.add(candidate);
+      pages.push({ path: candidate, number: Number(match[1]) });
+    });
+    return pages.sort((a, b) => a.number - b.number);
   }
 
   storyContent($) {
@@ -205,6 +250,19 @@ class Literotica {
       return this.ensureSlash(match[2] || '/');
     }
     return this.ensureSlash(raw.startsWith('/') ? raw : `/${raw}`);
+  }
+
+  toStoryPagePath(value) {
+    const raw = value.trim().split('#')[0];
+    if (!raw) return '/';
+    if (/^https?:\/\//i.test(raw)) {
+      const match = raw.match(/^https?:\/\/([^/]+)(\/[^?]*)?(\?[^#]*)?$/i);
+      if (!match || !/^(www\.)?literotica\.com$/i.test(match[1])) return raw;
+      return `${this.ensureSlash(match[2] || '/')}${match[3] || ''}`;
+    }
+    const match = raw.match(/^([^?]+)(\?[^#]*)?$/);
+    const path = match[1].startsWith('/') ? match[1] : `/${match[1]}`;
+    return `${this.ensureSlash(path)}${match[2] || ''}`;
   }
 
   ensureSlash(path) {
