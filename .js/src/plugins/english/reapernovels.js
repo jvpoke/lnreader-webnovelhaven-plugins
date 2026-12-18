@@ -39,7 +39,10 @@ class ReaperNovels {
         $('.story__identity img, .story__cover img, .story__image img').first().attr('src'),
     );
     const summary = this.normalizeText(
-      $('.story__summary, .story__synopsis, #sp-synopsis, .mystic-synopsis').first().text(),
+      $('meta[name="description"]').attr('content') ||
+        $('.mi-syn-text, .story__summary, .story__synopsis, #sp-synopsis, .mystic-synopsis')
+          .first()
+          .text(),
     );
 
     const chapters = await this.collectChapters(path, $, html);
