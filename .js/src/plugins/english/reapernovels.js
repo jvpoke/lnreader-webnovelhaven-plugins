@@ -11,7 +11,7 @@ class ReaperNovels {
     this.name = 'Reaper Novels';
     this.icon = 'src/en/reapernovels/icon.png';
     this.site = SITE;
-    this.version = '1.0.1';
+    this.version = '1.0.3';
     this.filters = undefined;
   }
 
