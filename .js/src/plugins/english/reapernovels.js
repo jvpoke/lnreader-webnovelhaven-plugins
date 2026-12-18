@@ -23,7 +23,9 @@ class ReaperNovels {
   async searchNovels(query, page) {
     const needle = query.trim().toLowerCase();
     if (!needle) return [];
-    const path = page > 1 ? `/novels/page/${page}/?s=${encodeURIComponent(query)}` : `/novels/?s=${encodeURIComponent(query)}`;
+    const path = page > 1
+      ? `/novels/page/${page}/?q=${encodeURIComponent(query)}`
+      : `/novels/?q=${encodeURIComponent(query)}`;
     const stories = await this.fetchStories(path);
     return stories.filter(story => story.name.toLowerCase().includes(needle));
   }
@@ -57,15 +59,17 @@ class ReaperNovels {
     const html = await this.fetchHtml(path);
     const $ = cheerio.load(html);
     const content = $(
-      '.chapter-formatting, .chapter__content, .chapter-content, .chapter__body, .reader-content',
-    ).first();
+      '.chapter-formatting, .chapter__content, .chapter-content, .chapter__body, .reader-content, .singular__content, main article',
+    )
+      .filter((_, element) => this.normalizeText($(element).text()).length > 20)
+      .first();
     if (!content.length) {
       throw new Error(`Reaper Novels: chapter content not found at ${path}`);
     }
 
     content
       .find(
-        'script, style, noscript, iframe, form, .chapter__headline, .chapter__meta, .chapter__navigation, .chapter-navigation, .post-navigation, .comments, .comment-section, .share, .sharing, .ads, .ad, [data-ad], [class*="advert"], [id*="advert"], [class*="banner"], [id*="banner"]',
+        'script, style, noscript, iframe, form, .chapter__headline, .chapter__meta, .chapter__navigation, .chapter-navigation, .post-navigation, .comments, .comment-section, .share, .sharing, .ads, .ad, .login, .login-prompt, .paywall, .subscription-wall, .reader-gate, [data-ad], [class*="advert"], [id*="advert"], [class*="banner"], [id*="banner"], [class*="login"], [id*="login"]',
       )
       .remove();
     content.find('a').each((_, element) => {
@@ -75,6 +79,11 @@ class ReaperNovels {
         $(element).closest('p, li, nav, div').remove();
       } else if (/^https?:\/\//i.test(href)) {
         $(element).attr('target', '_blank');
+      }
+    });
+    content.find('*').each((_, element) => {
+      if (/sign in to keep reading|create an account to continue/i.test(this.normalizeText($(element).text()))) {
+        $(element).closest('p, section, div').remove();
       }
     });
 

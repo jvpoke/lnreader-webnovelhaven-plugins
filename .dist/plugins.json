@@ -5,8 +5,8 @@
     "site": "https://thewebnovelhaven.wordpress.com/",
     "lang": "English",
     "version": "1.0.5",
-    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.2/.js/src/plugins/english/thewebnovelhaven.js",
-    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.2/public/static/src/en/thewebnovelhaven/icon.png"
+    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.3/.js/src/plugins/english/thewebnovelhaven.js",
+    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.3/public/static/src/en/thewebnovelhaven/icon.png"
   },
   {
     "id": "literotica",
@@ -14,16 +14,16 @@
     "site": "https://www.literotica.com/",
     "lang": "English",
     "version": "1.0.6",
-    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.2/.js/src/plugins/english/literotica.js",
-    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.2/public/static/src/en/literotica/icon.png"
+    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.3/.js/src/plugins/english/literotica.js",
+    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.3/public/static/src/en/literotica/icon.png"
   },
   {
     "id": "reapernovels",
     "name": "Reaper Novels",
     "site": "https://reapernovels.com/",
     "lang": "English",
-    "version": "1.0.1",
-    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.2/.js/src/plugins/english/reapernovels.js",
-    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.2/public/static/src/en/reapernovels/icon.png"
+    "version": "1.0.2",
+    "url": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.3/.js/src/plugins/english/reapernovels.js",
+    "iconUrl": "https://raw.githubusercontent.com/jvpoke/lnreader-webnovelhaven-plugins/v1.2.3/public/static/src/en/reapernovels/icon.png"
   }
 ]
